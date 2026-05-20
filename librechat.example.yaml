@@ -117,6 +117,7 @@ interface:
       By using the Website, you acknowledge that you have read these Terms of Service and agree to be bound by them.
 
   modelSelect: true
+  endpoints: ["openAI", "assistants", "google", "anthropic", "agents", "custom"]
   parameters: true
   presets: true
   prompts:
@@ -448,6 +449,22 @@ endpoints:
       models:
         # List of default models to use. At least one value is required.
         default: ['mistral-tiny', 'mistral-small', 'mistral-medium']
+        # Fetch will attempt to pull all available models from the endpoint.
+        # Note: fetch will not work if the endpoint does not support it.
+        fetch: true
+
+    # KNP Lab AI Example
+    - name: "KNP Lab AI"
+      baseURL: "https://api.knplabai.com/ai/v1"
+      apiKey: "${KNP_API_KEY}"
+      models:
+        default:
+          - 'claude-sonnet-4-6'
+          - 'gpt-4o-mini'
+          - 'gpt-4o'
+        fetch: true
+      titleConvo: true
+      modelDisplayLabel: "KNP AI"
         # Fetch option: Set to true to fetch models from API.
         fetch: true # Defaults to false.
 

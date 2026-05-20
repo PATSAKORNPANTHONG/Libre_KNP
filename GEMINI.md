@@ -10,6 +10,20 @@ This file serves as a foundational guide for the project's architecture, configu
 - **RAG:** rag_api (Python/FastAPI) + vectordb (pgvector)
 - **Infrastructure:** Docker Compose
 
+## Instant Setup Workflow
+The project features an automated "Instant Setup" process via the `start.bat` script, designed to make the environment ready for use with minimal manual configuration.
+
+### Automated Provisioning
+When `start.bat` is executed, it automatically performs the following checks:
+- **.env:** If missing, it copies `.env.example` to `.env`.
+- **librechat.yaml:** If missing, it copies `librechat.yaml.template` to `librechat.yaml`.
+- **docker-compose.override.yml:** If missing, it copies `docker-compose.override.yml.template` to `docker-compose.override.yml`.
+
+### First-Time Initialization
+On the first run (or whenever the default placeholder is detected), the script performs two critical tasks:
+1. **KNP API Key Setup:** Prompts the user to enter their KNP Lab AI API key and injects it directly into the `.env` file.
+2. **Secure Key Generation:** Automatically generates a unique, secure random string for `CODEAPI_KEY` and its alias `CODE_API_KEY` to ensure the Code Interpreter is secured immediately.
+
 ## Code Interpreter (Execute Code)
 The project has been configured with a custom Code Interpreter setup to allow running programs in chat.
 
