@@ -1,0 +1,17 @@
+FROM ghcr.io/usnavy13/librecodeinterpreter:latest
+
+# Install Node.js libraries
+RUN npm install docx exceljs
+
+# Install Python libraries
+RUN pip install python-docx openpyxl pandas pypdf pdfplumber reportlab --break-system-packages
+
+# Add 'language' alias to ExecRequest model for compatibility with older clients
+RUN sed -i 's/lang: str = Field(...,/lang: str = Field(..., validation_alias=AliasChoices("lang", "language"),/' /app/src/models/exec.py
+
+# Create missing directories needed for sandbox mounts
+RUN mkdir -p /app/ssl
+
+# Ensure 'Bearer' token support is present (it seems to be in latest, but we ensure it)
+# We use a simple sed that won't break if it's already there or if indentation is standard
+RUN grep -q "bearer" /app/src/utils/request_helpers.py || sed -i 's/return user or password or None/return user or password or None\n\n    if auth.lower().startswith("bearer "):\n        return auth.split(" ", 1)[1]/' /app/src/utils/request_helpers.py

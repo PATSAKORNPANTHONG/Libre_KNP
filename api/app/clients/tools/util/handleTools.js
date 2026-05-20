@@ -1,16 +1,26 @@
 const { logger } = require('@librechat/data-schemas');
-const { Calculator, createSearchTool, createCodeExecutionTool } = require('@librechat/agents');
+const { Calculator, createSearchTool, createCodeExecutionTool, getCodeBaseURL } = require('@librechat/agents');
 const {
   checkAccess,
   toolkitParent,
   createSafeUser,
   mcpToolPattern,
   loadWebSearchAuth,
-  getCodeApiAuthHeaders,
+  getCodeApiAuthHeaders: _getCodeApiAuthHeaders,
   buildImageToolContext,
   buildWebSearchContext,
   buildWebSearchDynamicContext,
 } = require('@librechat/api');
+
+const getCodeApiAuthHeaders = async (req) => {
+  const headers = await _getCodeApiAuthHeaders(req);
+  if (headers && Object.keys(headers).length > 0) {
+    return headers;
+  }
+  const staticKey = process.env.CODEAPI_KEY || process.env.CODE_API_KEY;
+  return staticKey ? { 'x-api-key': staticKey } : {};
+};
+
 const {
   Tools,
   Constants,
@@ -283,9 +293,11 @@ const loadTools = async ({
         if (files?.length) {
           primedCodeFiles = files;
         }
+        const baseURL = process.env.CODE_API_URL || process.env.LIBRECHAT_CODE_BASEURL || getCodeBaseURL();
         return createCodeExecutionTool({
           user_id: user,
           files,
+          baseURL,
           authHeaders: () => getCodeApiAuthHeaders(options.req),
         });
       };

@@ -193,6 +193,8 @@ export interface BuildToolClassificationParams {
   definitionsOnly?: boolean;
   /** Optional host-supplied Code API auth headers for remote programmatic execution. */
   authHeaders?: () => Promise<Record<string, string>> | Record<string, string>;
+  /** Optional host-supplied Code API base URL for remote programmatic execution. */
+  baseURL?: string;
 }
 
 /** Result from building tool classification */
@@ -260,6 +262,7 @@ export async function buildToolClassification(
     programmaticToolsEnabled = false,
     codeExecutionEnabled = false,
     authHeaders,
+    baseURL,
   } = params;
   const additionalTools: GenericTool[] = [];
 
@@ -355,9 +358,12 @@ export async function buildToolClassification(
   }
 
   try {
-    const ptcTool = createBashProgrammaticToolCallingTool({ authHeaders } as Parameters<
-      typeof createBashProgrammaticToolCallingTool
-    >[0] & { authHeaders?: BuildToolClassificationParams['authHeaders'] });
+    const ptcTool = createBashProgrammaticToolCallingTool({
+      authHeaders,
+      baseURL,
+    } as Parameters<typeof createBashProgrammaticToolCallingTool>[0] & {
+      authHeaders?: BuildToolClassificationParams['authHeaders'];
+    });
     additionalTools.push(ptcTool);
 
     /** Add PTC definition for event-driven mode */

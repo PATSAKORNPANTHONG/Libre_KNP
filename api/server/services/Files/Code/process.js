@@ -10,7 +10,7 @@ const {
   sanitizeArtifactPath,
   flattenArtifactPath,
   createAxiosInstance,
-  getCodeApiAuthHeaders,
+  getCodeApiAuthHeaders: _getCodeApiAuthHeaders,
   classifyCodeArtifact,
   codeServerHttpAgent,
   codeServerHttpsAgent,
@@ -323,7 +323,7 @@ const processCodeOutput = async ({
 }) => {
   const appConfig = req.config;
   const currentDate = new Date();
-  const baseURL = getCodeBaseURL();
+  const baseURL = process.env.CODE_API_URL || process.env.LIBRECHAT_CODE_BASEURL || getCodeBaseURL();
   const fileExt = path.extname(name).toLowerCase();
   const isImage = fileExt && imageExtRegex.test(name);
 
@@ -680,7 +680,7 @@ function checkIfActive(dateString) {
  */
 async function getSessionInfo(ref, req) {
   try {
-    const baseURL = getCodeBaseURL();
+    const baseURL = process.env.CODE_API_URL || process.env.LIBRECHAT_CODE_BASEURL || getCodeBaseURL();
     const authHeaders = await getCodeApiAuthHeaders(req);
     /* `/sessions/.../objects/...` is gated by codeapi's `sessionAuth`
      * middleware (post-Phase C). The middleware reconstructs the
@@ -988,7 +988,7 @@ const primeFiles = async (options) => {
  * @returns {Promise<{content: string} | null>}
  */
 async function readSandboxFile({ file_path, session_id, files, req }) {
-  const baseURL = getCodeBaseURL();
+  const baseURL = process.env.CODE_API_URL || process.env.LIBRECHAT_CODE_BASEURL || getCodeBaseURL();
   if (!baseURL) {
     return null;
   }

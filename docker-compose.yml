@@ -20,6 +20,10 @@ services:
       - MEILI_HOST=http://meilisearch:7700
       - RAG_PORT=${RAG_PORT:-8000}
       - RAG_API_URL=http://rag_api:${RAG_PORT:-8000}
+      - CODE_API_URL=${CODE_API_URL:-http://codeapi:8000}
+      - LIBRECHAT_CODE_BASEURL=${LIBRECHAT_CODE_BASEURL:-http://codeapi:8000}
+      - CODEAPI_KEY=${CODEAPI_KEY}
+      - CODE_API_KEY=${CODE_API_KEY}
     volumes:
       - type: bind
         source: ./.env

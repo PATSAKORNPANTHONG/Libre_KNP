@@ -372,9 +372,10 @@ export async function mintCodeApiToken(req: ServerRequest): Promise<string> {
 }
 
 export async function getCodeApiAuthHeaders(req?: ServerRequest): Promise<Record<string, string>> {
-  if (!req || !isCodeApiJwtAuthEnabled()) {
-    return {};
+  if (isCodeApiJwtAuthEnabled() && req) {
+    const token = await mintCodeApiToken(req);
+    return token ? { Authorization: `Bearer ${token}` } : {};
   }
-  const token = await mintCodeApiToken(req);
-  return token ? { Authorization: `Bearer ${token}` } : {};
+  const staticKey = process.env.CODEAPI_KEY ?? process.env.CODE_API_KEY;
+  return staticKey ? { 'x-api-key': staticKey } : {};
 }

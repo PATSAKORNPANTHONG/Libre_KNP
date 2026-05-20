@@ -4,6 +4,7 @@ const {
   sleep,
   StepTypes,
   GraphEvents,
+  getCodeBaseURL,
   createToolSearch,
   createBashExecutionTool,
   Constants: AgentConstants,
@@ -21,8 +22,21 @@ const {
   buildOAuthToolCallName,
   buildToolClassification,
   buildWebSearchDynamicContext,
-  getCodeApiAuthHeaders,
+  getCodeApiAuthHeaders: _getCodeApiAuthHeaders,
 } = require('@librechat/api');
+
+const getCodeApiAuthHeaders = async (req) => {
+  const headers = await _getCodeApiAuthHeaders(req);
+  if (headers && Object.keys(headers).length > 0) {
+    logger.debug('[getCodeApiAuthHeaders] Using managed headers');
+    return headers;
+  }
+  const staticKey = process.env.CODEAPI_KEY || process.env.CODE_API_KEY;
+  const authHeaders = staticKey ? { 'x-api-key': staticKey } : {};
+  logger.debug(`[getCodeApiAuthHeaders] Using static headers: ${JSON.stringify(authHeaders)}`);
+  return authHeaders;
+};
+
 const {
   Time,
   Tools,
@@ -1024,6 +1038,7 @@ async function loadAgentTools({
       deferredToolsEnabled,
       programmaticToolsEnabled,
       codeExecutionEnabled,
+      baseURL: getCodeBaseURL(),
       authHeaders: () => getCodeApiAuthHeaders(req),
     });
 
@@ -1311,8 +1326,10 @@ async function loadToolsForExecution({
        * LibreChat threads per-request Code API auth through the agents
        * library so PTC calls share the same managed auth context.
        */
+      const baseURL = process.env.CODE_API_URL || process.env.LIBRECHAT_CODE_BASEURL || getCodeBaseURL();
       for (const name of ptcToolNames) {
         const ptcTool = createBashProgrammaticToolCallingTool({
+          baseURL,
           authHeaders: () => getCodeApiAuthHeaders(req),
         });
         ptcTool.name = name;
@@ -1326,7 +1343,9 @@ async function loadToolsForExecution({
   const isBashTool = toolNames.includes(AgentConstants.BASH_TOOL);
   if (isBashTool) {
     try {
+      const baseURL = process.env.CODE_API_URL || process.env.LIBRECHAT_CODE_BASEURL || getCodeBaseURL();
       const bashTool = createBashExecutionTool({
+        baseURL,
         authHeaders: () => getCodeApiAuthHeaders(req),
       });
       allLoadedTools.push(bashTool);

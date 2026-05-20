@@ -9,8 +9,18 @@ const {
   codeServerHttpsAgent,
   appendCodeEnvFileIdentity,
   buildCodeEnvDownloadQuery,
-  getCodeApiAuthHeaders,
+  getCodeApiAuthHeaders: _getCodeApiAuthHeaders,
 } = require('@librechat/api');
+
+const getCodeApiAuthHeaders = async (req) => {
+  const headers = await _getCodeApiAuthHeaders(req);
+  if (headers && Object.keys(headers).length > 0) {
+    return headers;
+  }
+  const staticKey = process.env.CODEAPI_KEY || process.env.CODE_API_KEY;
+  return staticKey ? { 'x-api-key': staticKey } : {};
+};
+
 
 const axios = createAxiosInstance();
 
@@ -29,7 +39,7 @@ const MAX_FILE_SIZE = 150 * 1024 * 1024;
  */
 async function getCodeOutputDownloadStream(fileIdentifier, identity, req) {
   try {
-    const baseURL = getCodeBaseURL();
+    const baseURL = process.env.CODE_API_URL || process.env.LIBRECHAT_CODE_BASEURL || getCodeBaseURL();
     const query = buildCodeEnvDownloadQuery(identity);
     const authHeaders = await getCodeApiAuthHeaders(req);
     /** @type {import('axios').AxiosRequestConfig} */
@@ -87,7 +97,7 @@ async function uploadCodeEnvFile({ req, stream, filename, kind, id, version }) {
     appendCodeEnvFileIdentity(form, { kind, id, version });
     appendCodeEnvFile(form, stream, filename);
 
-    const baseURL = getCodeBaseURL();
+    const baseURL = process.env.CODE_API_URL || process.env.LIBRECHAT_CODE_BASEURL || getCodeBaseURL();
     const authHeaders = await getCodeApiAuthHeaders(req);
     /** @type {import('axios').AxiosRequestConfig} */
     const options = {
@@ -159,7 +169,7 @@ async function batchUploadCodeEnvFiles({ req, files, kind, id, version, read_onl
     appendCodeEnvFile(form, file.stream, file.filename);
   }
 
-  const baseURL = getCodeBaseURL();
+  const baseURL = process.env.CODE_API_URL || process.env.LIBRECHAT_CODE_BASEURL || getCodeBaseURL();
   const authHeaders = await getCodeApiAuthHeaders(req);
   /** @type {import('axios').AxiosRequestConfig} */
   const options = {
