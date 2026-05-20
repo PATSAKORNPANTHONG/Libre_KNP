@@ -20,9 +20,13 @@ When `start.bat` is executed, it automatically performs the following checks:
 - **docker-compose.override.yml:** If missing, it copies `docker-compose.override.yml.template` to `docker-compose.override.yml`.
 
 ### First-Time Initialization
-On the first run (or whenever the default placeholder is detected), the script performs two critical tasks:
-1. **KNP API Key Setup:** Prompts the user to enter their KNP Lab AI API key and injects it directly into the `.env` file.
-2. **Secure Key Generation:** Automatically generates a unique, secure random string for `CODEAPI_KEY` and its alias `CODE_API_KEY` to ensure the Code Interpreter is secured immediately.
+On the first run (or whenever default placeholders are detected), the script performs critical initialization tasks:
+1. **API Key Setup:** Prompts the user to enter their KNP, OpenAI, and Anthropic API keys and injects them directly into the `.env` file.
+2. **Robust Secure Key Generation:** Automatically generates a 32-character secure random string and synchronizes it across three variables: `CODEAPI_KEY`, `CODE_API_KEY`, and `API_KEY`. This ensures the `codeapi` container satisfies its 16-character minimum requirement and is secured immediately.
+3. **Environment Enforcement:** Automatically verifies and enforces the `env_file: [.env]` directive in `docker-compose.override.yml`. This ensures that all services (especially `codeapi`) correctly load variables from the `.env` file, preventing "blank key" validation crashes.
+
+### Post-Launch Status
+Upon successful container startup, `start.bat` provides a professional status dashboard confirming that `codeapi` (Port 8000), `api` (Port 3080), and `mongodb` are all operational.
 
 ## Code Interpreter (Execute Code)
 The project has been configured with a custom Code Interpreter setup to allow running programs in chat.

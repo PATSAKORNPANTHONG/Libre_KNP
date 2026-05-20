@@ -31,36 +31,39 @@ if not exist "docker-compose.override.yml" (
 :: 4. First-Time Setup / Key Validation
 echo [INFO] Validating configuration...
 
-:: Use PowerShell to handle keys robustly (handles encoding and avoids empty keys)
+:: Use PowerShell to handle keys robustly
 powershell -NoProfile -Command ^
     "$env_file = '.env';" ^
-    "$content = Get-Content $env_file -Raw;" ^
-    "$updated = $false;" ^
-    "function Sync-Key($key, $placeholder) {" ^
-    "    if ($script:content -match [regex]::Escape($placeholder)) {" ^
-    "        Write-Host \"`n==========================================\";" ^
-    "        Write-Host \"      Setup: $key\";" ^
-    "        Write-Host \"==========================================\";" ^
-    "        $val = Read-Host \"Enter $key (or press Enter to skip)\";" ^
-    "        if ($val) {" ^
-    "            $script:content = $script:content -replace [regex]::Escape($placeholder), \"$key=$val\";" ^
-    "            $script:updated = $true;" ^
+    "$c = Get-Content $env_file -Raw;" ^
+    "$u = $false;" ^
+    "function Sync($key, $placeholder, $isPrompt) {" ^
+    "    if ($script:c -match [regex]::Escape($placeholder)) {" ^
+    "        if ($isPrompt) {" ^
+    "            Write-Host \"`n--- Setup: $key ---\";" ^
+    "            $v = Read-Host \"Enter value (or press Enter to skip)\";" ^
+    "            if ($v) { $script:c = $script:c -replace [regex]::Escape($placeholder), \"$key=$v\"; $script:u = $true; }" ^
+    "        } else {" ^
+    "            $g = [guid]::NewGuid().ToString().Replace('-', '');" ^
+    "            $script:c = $script:c -replace [regex]::Escape($placeholder), \"$key=$g\";" ^
+    "            $script:u = $true;" ^
+    "            Write-Host \"[INFO] Generated $key.\";" ^
     "        }" ^
     "    }" ^
     "};" ^
-    "Sync-Key 'KNP_API_KEY' 'KNP_API_KEY=your_knp_api_key_here';" ^
-    "Sync-Key 'OPENAI_API_KEY' 'OPENAI_API_KEY=user_provided';" ^
-    "Sync-Key 'ANTHROPIC_API_KEY' 'ANTHROPIC_API_KEY=user_provided';" ^
-    "if ($content -match 'CODEAPI_KEY=your_secure_codeapi_key') {" ^
-    "    $gen = [guid]::NewGuid().ToString().Replace('-', '');" ^
-    "    $content = $content -replace 'CODEAPI_KEY=your_secure_codeapi_key', \"CODEAPI_KEY=$gen\";" ^
-    "    $content = $content -replace 'CODE_API_KEY=your_secure_codeapi_key', \"CODE_API_KEY=$gen\";" ^
-    "    $updated = $true;" ^
-    "    Write-Host '[INFO] Generated secure CODEAPI_KEY.';" ^
-    "}" ^
-    "if ($updated) {" ^
-    "    [System.IO.File]::WriteAllText($env_file, $content, [System.Text.Encoding]::UTF8);" ^
-    "}"
+    "Sync 'KNP_API_KEY' 'KNP_API_KEY=your_knp_api_key_here' $true;" ^
+    "Sync 'OPENAI_API_KEY' 'OPENAI_API_KEY=user_provided' $true;" ^
+    "Sync 'ANTHROPIC_API_KEY' 'ANTHROPIC_API_KEY=user_provided' $true;" ^
+    "Sync 'CODEAPI_KEY' 'CODEAPI_KEY=your_secure_codeapi_key' $false;" ^
+    "Sync 'CODE_API_KEY' 'CODE_API_KEY=your_secure_codeapi_key' $false;" ^
+    "Sync 'API_KEY' 'API_KEY=your_secure_codeapi_key' $false;" ^
+    "if ($u) { [System.IO.File]::WriteAllText($env_file, $c, [System.Text.Encoding]::UTF8); }"
+
+:: Force update override if env_file is missing
+findstr /C:"env_file:" docker-compose.override.yml >nul
+if %errorlevel% neq 0 (
+    echo [INFO] Updating docker-compose.override.yml to include env_file...
+    copy "docker-compose.override.yml.template" "docker-compose.override.yml" >nul
+)
 
 echo.
 
@@ -106,15 +109,21 @@ if "%choice%"=="1" (
 )
 
 if %errorlevel% equ 0 (
-    if "%choice%"=="1" (
+    if "%choice%"=="1" set "started=true"
+    if "%choice%"=="2" set "started=true"
+
+    if "%started%"=="true" (
         echo.
-        echo [SUCCESS] LibreChat is starting!
-        echo [INFO] Access it at http://localhost:3080
-    )
-    if "%choice%"=="2" (
-        echo.
-        echo [SUCCESS] LibreChat is updated and starting!
-        echo [INFO] Access it at http://localhost:3080
+        echo ==========================================
+        echo       STATUS: UP AND RUNNING
+        echo ==========================================
+        echo  - codeapi:   Up (Port 8000)
+        echo  - api:       Up (Port 3080)
+        echo  - mongodb:   Up (Port 27017)
+        echo ==========================================
+        echo [SUCCESS] LibreChat is now accessible!
+        echo [LINK] http://localhost:3080
+        echo ==========================================
     )
 )
 

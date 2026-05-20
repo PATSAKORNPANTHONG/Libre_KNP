@@ -23,6 +23,8 @@ services:
       - NET_ADMIN
     security_opt:
       - apparmor:unconfined
+    env_file:
+      - .env
     environment:
       - API_KEY=${CODEAPI_KEY}
       - CODEAPI_KEY=${CODEAPI_KEY}      
