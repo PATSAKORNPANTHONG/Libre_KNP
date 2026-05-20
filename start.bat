@@ -28,35 +28,43 @@ if not exist "docker-compose.override.yml" (
     copy "docker-compose.override.yml.template" "docker-compose.override.yml" >nul
 )
 
-:: 4. First-Time Setup: KNP API Key
-findstr /C:"KNP_API_KEY=your_knp_api_key_here" .env >nul
-if %errorlevel% equ 0 (
-    echo.
-    echo ==========================================
-    echo      First-Time Setup: KNP Lab AI
-    echo ==========================================
-    echo To use the custom AI models, you need a KNP API Key.
-    echo.
-    set /p knp_key="Please enter your KNP API Key (or press Enter to skip): "
-    if not "%knp_key%"=="" (
-        powershell -Command "(Get-Content .env) -replace 'KNP_API_KEY=your_knp_api_key_here', 'KNP_API_KEY=%knp_key%' | Set-Content .env"
-        echo [SUCCESS] KNP API Key updated!
-    ) else (
-        echo [INFO] Skipping KNP API Key setup. You can add it later in .env.
-    )
-    
-    :: Also generate a secure random CODEAPI_KEY if it's the default
-    findstr /C:"CODEAPI_KEY=your_secure_codeapi_key" .env >nul
-    if %errorlevel% equ 0 (
-        echo [INFO] Generating secure CODEAPI_KEY...
-        for /f "delims=" %%i in ('powershell -Command "[guid]::NewGuid().ToString().Replace('-', '')"') do set "gen_key=%%i"
-        powershell -Command "(Get-Content .env) -replace 'CODEAPI_KEY=your_secure_codeapi_key', 'CODEAPI_KEY=%gen_key%' | Set-Content .env"
-        powershell -Command "(Get-Content .env) -replace 'CODE_API_KEY=your_secure_codeapi_key', 'CODE_API_KEY=%gen_key%' | Set-Content .env"
-    )
-    echo.
-    timeout /t 3
-)
+:: 4. First-Time Setup / Key Validation
+echo [INFO] Validating configuration...
 
+:: Use PowerShell to handle keys robustly (handles encoding and avoids empty keys)
+powershell -NoProfile -Command ^
+    "$env_file = '.env';" ^
+    "$content = Get-Content $env_file -Raw;" ^
+    "$updated = $false;" ^
+    "function Sync-Key($key, $placeholder) {" ^
+    "    if ($script:content -match [regex]::Escape($placeholder)) {" ^
+    "        Write-Host \"`n==========================================\";" ^
+    "        Write-Host \"      Setup: $key\";" ^
+    "        Write-Host \"==========================================\";" ^
+    "        $val = Read-Host \"Enter $key (or press Enter to skip)\";" ^
+    "        if ($val) {" ^
+    "            $script:content = $script:content -replace [regex]::Escape($placeholder), \"$key=$val\";" ^
+    "            $script:updated = $true;" ^
+    "        }" ^
+    "    }" ^
+    "};" ^
+    "Sync-Key 'KNP_API_KEY' 'KNP_API_KEY=your_knp_api_key_here';" ^
+    "Sync-Key 'OPENAI_API_KEY' 'OPENAI_API_KEY=user_provided';" ^
+    "Sync-Key 'ANTHROPIC_API_KEY' 'ANTHROPIC_API_KEY=user_provided';" ^
+    "if ($content -match 'CODEAPI_KEY=your_secure_codeapi_key') {" ^
+    "    $gen = [guid]::NewGuid().ToString().Replace('-', '');" ^
+    "    $content = $content -replace 'CODEAPI_KEY=your_secure_codeapi_key', \"CODEAPI_KEY=$gen\";" ^
+    "    $content = $content -replace 'CODE_API_KEY=your_secure_codeapi_key', \"CODE_API_KEY=$gen\";" ^
+    "    $updated = $true;" ^
+    "    Write-Host '[INFO] Generated secure CODEAPI_KEY.';" ^
+    "}" ^
+    "if ($updated) {" ^
+    "    [System.IO.File]::WriteAllText($env_file, $content, [System.Text.Encoding]::UTF8);" ^
+    "}"
+
+echo.
+
+:DOCKER_CHECK
 :: 5. Check if Docker is running
 docker info >nul 2>&1
 if %errorlevel% neq 0 (
