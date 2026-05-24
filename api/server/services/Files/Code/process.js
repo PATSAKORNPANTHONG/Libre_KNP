@@ -10,7 +10,7 @@ const {
   sanitizeArtifactPath,
   flattenArtifactPath,
   createAxiosInstance,
-  getCodeApiAuthHeaders: _getCodeApiAuthHeaders,
+  getCodeApiAuthHeaders,
   classifyCodeArtifact,
   codeServerHttpAgent,
   codeServerHttpsAgent,

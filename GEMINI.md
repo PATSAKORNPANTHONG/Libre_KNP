@@ -122,6 +122,12 @@ The project has been enhanced with official Anthropics skills to provide special
   - **Design:** `frontend-design`, `algorithmic-art`, `canvas-design`, `theme-factory`
   - **AI Tools:** `mcp-builder`, `skill-creator`, `claude-api`
 
+### Execution Mechanism
+LibreChat uses a multi-stage approach to give agents access to skills without polluting the context window:
+1. **The Catalog (Discovery):** When the "Skills" capability is enabled, the agent receives a list of available skill names and short descriptions in its system instructions.
+2. **Dynamic Priming (On-Demand):** When the agent invokes the `skill` tool (e.g., `skill(name="pdf")`), the backend reads the full `SKILL.md` content from the `.agents/skills/` folder and injects it into the conversation as a "meta" message. This provides the agent with specific code patterns and library guidance only when needed.
+3. **Manual Trigger:** Users can manually force-prime a skill by typing `$skill-name` (e.g., `$pdf`) in the chat. This confirms the skill is correctly loaded and ready for use.
+
 ### Usage
 - These skills are automatically loaded by the agent when relevant tasks are requested.
 - Each skill provides specialized instructions and code patterns (stored in `SKILL.md` within each skill folder) to ensure high-quality, idiomatic output for specific domains.
@@ -137,8 +143,24 @@ The project uses a custom endpoint for KNP Lab AI, configured in `librechat.yaml
 - **Type:** Custom Endpoint (appears as a separate dropdown in the UI).
 - **Base URL:** `https://api.knplabai.com/ai/v1`
 - **Authentication:** Uses `KNP_API_KEY` from the `.env` file.
-- **Models:** Configured with `claude-sonnet-4-6`, `gpt-4o-mini`, and `gpt-4o`. `fetch: true` is enabled to discover additional models automatically.
+- **Models:** Configured with `gpt-5-nano` (default for summarization), `claude-sonnet-4-6`, `gpt-4o-mini`, and `gpt-4o`. `fetch: true` is enabled to discover additional models automatically.
 - **Interface:** The `custom` endpoint must be explicitly added to the `interface.endpoints` list in `librechat.yaml` to be visible.
+
+## Context Compaction (Summarization)
+The system is configured to automatically manage conversation context to prevent token limit crashes.
+
+### Configuration
+- **Global Provider:** KNP Lab AI
+- **Summarization Model:** `gpt-5-nano`
+- **Logic:** When a conversation approaches its token limit, the system uses the `gpt-5-nano` model to generate a concise summary of the earlier turns. This summary is injected as the starting point for subsequent turns, effectively "compacting" the history.
+- **Enforcement:** Set via the `summarization` block in `librechat.yaml`.
+
+## File Management & Code Interpreter
+Generated files from the Code Interpreter are now correctly persisted and accessible.
+
+### Fixed Issues
+- **Persistence Fix:** Resolved a `ReferenceError` in `api/server/services/Files/Code/process.js` where `getCodeApiAuthHeaders` was incorrectly imported. This fix ensures files are downloaded from the sandbox and saved to the user's permanent storage instead of falling back to temporary, conversation-scoped download URLs.
+- **UI Labeling:** Added `FileContext.execute_code` support to the "My Files" table. These files are now clearly labeled as "Code Execution" in the Context column (verified in English).
 
 ## Common Configuration Issues
 ### librechat.yaml Syntax Errors
